@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ASCII Loading Editor</title>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div id="app">
+<div id="left-col">
+  <div id="cw"><canvas id="gl-canvas"></canvas></div>
+  <div id="bottom-bar">
+    <span id="renderer-badge">⚡ WebGL + Atlas</span>
+    <span class="pstat">draw <span id="p-ms">--</span>ms</span>
+    <span class="pstat">cap <span id="p-fps">--</span>fps</span>
+    <span class="pstat">grid <span id="p-cells">--</span></span>
+    <span class="pstat">res <span id="p-res">--</span></span>
+    <canvas id="perf-canvas"></canvas>
+  </div>
+</div>
+<div id="right-col">
+  <div id="tabs">
+    <div class="tab on" data-tab="controls">Controls</div>
+    <div class="tab" data-tab="export">Export React</div>
+  </div>
+  <div id="tab-controls">
+    <div>
+      <div class="sec">Preset</div>
+      <div class="g2" id="preset-grid">
+        <div class="tb" data-p="divine">✦ Divine</div>
+        <div class="tb" data-p="wave">Wave</div>
+        <div class="tb" data-p="rain">Rain</div>
+        <div class="tb" data-p="radial">Radial</div>
+        <div class="tb" data-p="scan">Scanline</div>
+        <div class="tb" data-p="noise">Noise</div>
+        <div class="tb" data-p="pulse">Pulse</div>
+        <div class="tb" data-p="spiral">Spiral</div>
+        <div class="tb" data-p="lattice">Lattice</div>
+        <div class="tb" data-p="shock">Shock</div>
+        <div class="tb" data-p="columns">Columns</div>
+        <div class="tb" data-p="vortex">Vortex</div>
+        <div class="tb" data-p="sweep_h">→ Sweep</div>
+        <div class="tb" data-p="sweep_v">↓ Sweep</div>
+        <div class="tb" data-p="sweep_d">↘ Sweep</div>
+        <div class="tb" data-p="sweep_rd">↙ Sweep</div>
+        <div class="tb bio" data-p="breath">Breathe</div>
+        <div class="tb bio" data-p="mycelium">Mycelium</div>
+        <div class="tb bio" data-p="heartbeat">Heartbeat</div>
+        <div class="tb bio" data-p="membrane">Membrane</div>
+        <div class="tb bio" data-p="synapse">Synapse</div>
+        <div class="tb bio on" data-p="bioRack">Bio Rack</div>
+        <div class="tb bio" data-p="groundRack">Ground</div>
+        <div class="tb spec" data-p="alien">◈ Alien</div>
+      </div>
+    </div>
+    <div id="sweep-opts" class="hidden">
+      <div class="sec">Sweep</div>
+      <div class="srow"><span class="lbl">Floor</span><input type="range" id="swFloor" min="0" max="1" value="0.08" step="0.01"/><span class="cv" id="swFloor-v">.08</span></div>
+      <div class="srow"><span class="lbl">Wake</span><input type="range" id="swWake" min="0" max="1" value="0.4" step="0.01"/><span class="cv" id="swWake-v">.40</span></div>
+      <div class="srow"><span class="lbl">Beam</span><input type="range" id="swBeam" min="0.05" max="2" value="0.35" step="0.01"/><span class="cv" id="swBeam-v">.35</span></div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="sec">Palette &amp; Brightness</div>
+      <div class="swrow" id="pal-row"></div>
+      <div id="custom-pal" class="hidden">
+        <div class="crow"><span class="lbl">BG</span><input type="color" id="cp-bg" value="#0c130f"/></div>
+        <div class="crow"><span class="lbl">Hi</span><input type="color" id="cp-hi" value="#7dc9a0"/></div>
+        <div class="crow"><span class="lbl">Mid</span><input type="color" id="cp-mid" value="#4a8c6a"/></div>
+        <div class="crow"><span class="lbl">Lo</span><input type="color" id="cp-lo" value="#1e3a2a"/></div>
+        <div class="crow"><span class="lbl">Dim</span><input type="color" id="cp-dim" value="#121f18"/></div>
+      </div>
+      <div style="display:grid;grid-template-columns:62px 1fr auto;gap:6px;align-items:center;margin-bottom:4px">
+        <span class="lbl" style="font-size:11px;color:var(--mu)">BG</span>
+        <input type="color" id="bg-override" value="#0c130f" style="width:100%;height:24px;padding:0;border:1px solid var(--b2);border-radius:5px;background:var(--ipt);cursor:pointer"/>
+        <button class="btn" id="btn-bg-auto" title="Voltar ao BG da paleta">Auto</button>
+      </div>
+      <div class="srow"><span class="lbl">Floor</span><input type="range" id="bfloor" min="0" max="1" value="0.58" step="0.01"/><span class="cv" id="bfloor-v">.58</span></div>
+      <div class="srow"><span class="lbl">Ceil</span><input type="range" id="bceil" min="0.5" max="1" value="1" step="0.01"/><span class="cv" id="bceil-v">1.0</span></div>
+      <div class="srow"><span class="lbl">Gamma</span><input type="range" id="bgamma" min="0.3" max="3" value="1.8" step="0.05"/><span class="cv" id="bgamma-v">1.80</span></div>
+      <div class="srow"><span class="lbl">Contrast</span><input type="range" id="bcontrast" min="0" max="2" value="1.15" step="0.05"/><span class="cv" id="bcontrast-v">1.15</span></div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="sec">Glow</div>
+      <div class="srow"><span class="lbl">Radius</span><input type="range" id="glr" min="0" max="6" value="5.6" step="0.1"/><span class="cv" id="glr-v">5.6</span></div>
+      <div class="srow"><span class="lbl">Threshold</span><input type="range" id="glt" min="0" max="1" value="0.9" step="0.01"/><span class="cv" id="glt-v">.90</span></div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="sec">Render</div>
+      <div style="margin-bottom:4px">
+        <select id="charset">
+          <option value="symbols">● ✦ ◆ ▪ ■</option>
+          <option value="dense">· : ; = # @</option>
+          <option value="block">░ ▒ ▓ █</option>
+          <option value="geo">△ ◇ ○ ◉ ●</option>
+          <option value="bin">0 1</option>
+          <option value="hex">0–F</option>
+          <option value="custom">Custom…</option>
+        </select>
+        <input type="text" id="charset-custom" class="hidden" placeholder="digite 2+ caracteres, ex: ·•●" maxlength="24" style="margin-top:4px"/>
+      </div>
+      <div class="srow"><span class="lbl">Size</span><input type="range" id="fs" min="6" max="32" value="13" step="1"/><span class="cv" id="fs-v">13</span></div>
+      <div class="srow"><span class="lbl">Speed</span><input type="range" id="sp" min="0.1" max="60" value="0.8" step="0.1"/><span class="cv" id="sp-v">0.8</span></div>
+      <div class="srow"><span class="lbl">Density</span><input type="range" id="dn" min="5" max="100" value="100" step="1"/><span class="cv" id="dn-v">100%</span></div>
+      <div class="srow"><span class="lbl">Fade</span><input type="range" id="fd" min="1" max="40" value="40" step="1"/><span class="cv" id="fd-v">40</span></div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="sec">Mouse</div>
+      <div style="margin-bottom:4px">
+        <select id="mouse-mode">
+          <option value="glow">Glow — acende sob o cursor</option>
+          <option value="erase">Erase — apaga sob o cursor</option>
+          <option value="repel">Repel — o padrão foge</option>
+          <option value="attract">Attract — o padrão é sugado</option>
+          <option value="warp">Time-warp — tempo local atrasa</option>
+          <option value="scramble">Scramble — glifos fervem</option>
+        </select>
+      </div>
+      <div class="srow"><span class="lbl">Strength</span><input type="range" id="mstr" min="0" max="1" value="0.5" step="0.01"/><span class="cv" id="mstr-v">0.50</span></div>
+      <div class="srow"><span class="lbl">Radius</span><input type="range" id="mrad" min="0.05" max="0.6" value="0.25" step="0.01"/><span class="cv" id="mrad-v">0.25</span></div>
+      <div class="srow"><span class="lbl">Falloff</span><input type="range" id="mfall" min="0" max="1" value="0.5" step="0.01"/><span class="cv" id="mfall-v">0.50</span></div>
+      <div class="srow"><span class="lbl">Smooth</span><input type="range" id="msmooth" min="0" max="1" value="0.5" step="0.01"/><span class="cv" id="msmooth-v">0.50</span></div>
+      <div class="srow"><span class="lbl">Velocity</span><input type="range" id="mvel" min="0" max="1" value="0" step="0.01"/><span class="cv" id="mvel-v">0.00</span></div>
+      <div class="srow"><span class="lbl">Ripple</span><input type="range" id="mrip" min="0" max="1" value="0.6" step="0.01"/><span class="cv" id="mrip-v">0.60</span></div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="sec">Heat</div>
+      <div class="srow"><span class="lbl">Gain</span><input type="range" id="htg" min="0" max="1" value="0" step="0.01"/><span class="cv" id="htg-v">0.00</span></div>
+      <div class="srow"><span class="lbl">Cooling</span><input type="range" id="htc" min="0" max="10" value="2" step="0.1"/><span class="cv" id="htc-v">2.0s</span></div>
+      <div class="srow"><span class="lbl">Spread</span><input type="range" id="hts" min="0" max="1" value="0" step="0.01"/><span class="cv" id="hts-v">0.00</span></div>
+      <div class="srow"><span class="lbl">Scorch</span><input type="range" id="htsc" min="0" max="1" value="0.6" step="0.01"/><span class="cv" id="htsc-v">0.60</span></div>
+      <div class="brow" style="margin-top:2px"><button class="btn" id="btn-heat-clear">Clear heat</button></div>
+    </div>
+    <div class="sep"></div>
+    <div class="brow">
+      <button class="btn" id="btn-pause">Pause</button>
+      <button class="btn" id="btn-reset">Reset</button>
+      <button class="btn" id="btn-random">🎲 Random</button>
+    </div>
+    <div class="brow">
+      <button class="btn pri" id="btn-share">🔗 Share</button>
+      <button class="btn" id="btn-png">PNG</button>
+      <button class="btn" id="btn-rec">⏺ WebM</button>
+    </div>
+    <div id="ctl-status"></div>
+  </div>
+  <div id="tab-export">
+    <div id="export-bar">
+      <select id="export-type" style="flex:1">
+        <option value="config">Config object</option>
+        <option value="component">AsciiCanvas.jsx</option>
+      </select>
+      <span style="font-size:11px;color:#9aa0a8;white-space:nowrap">● live</span>
+      <button class="btn pri" id="btn-copy-code">Copy</button>
+      <span id="status"></span>
+    </div>
+    <textarea id="code-area" spellcheck="false" readonly></textarea>
+  </div>
+</div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "ui-background-generator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx -y serve -l 4173 ."
+  }
+}
