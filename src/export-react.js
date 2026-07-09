@@ -4,7 +4,7 @@
 // selecionados são embutidos no código gerado
 // ═══════════════════════════════════════════════════════
 import { C, pal, chars } from './state.js';
-import { hexToVec3 } from './palettes.js';
+import { hexToVec3, luminance } from './palettes.js';
 import { FIELD_CODE, SWEEP_SET, NEEDS_FBM } from './presets.js';
 
 const r=(v,d)=>parseFloat(v.toFixed(d));
@@ -48,6 +48,10 @@ export function generateComponentCode(){
   const {pre:mousePre, post:mousePost} = mouseGLSL(mode);
   const fallExp = r(4.0+(0.25-4.0)*C.mouseFalloff, 2);
   const smoothRate = r(30-28*C.mouseSmooth, 1);
+  // light mode: glow escala pela luminância do bg; "quente" do scorch vira tinta
+  const bgLum = luminance(palC.bg);
+  const glowScale = bgLum<=0.5 ? 1 : Math.max(0, 1-(bgLum-0.5)*2);
+  const hotVec = bgLum>0.5 ? '0.05, 0.05, 0.08' : '1.0, 1.0, 1.0';
 
   const fragSrc = `precision highp float;
 uniform vec2 u_res;
@@ -65,7 +69,7 @@ const float B_FLOOR = ${r(C.bfloor,2)};
 const float B_CEIL = ${r(C.bceil,2)};
 const float B_GAMMA = ${r(C.bgamma,2)};
 const float B_CONTRAST = ${r(C.bcontrast,2)};
-const float GLR = ${r(C.glr,1)};
+const float GLR = ${r(C.glr*glowScale,1)};
 const float GLT = ${r(C.glt,2)};
 ${hasMouse ? `const float M_RADIUS = ${r(C.mouseRadius,2)};
 const float M_FALL = ${fallExp};` : ''}
@@ -171,7 +175,7 @@ ${hasMouse && mode==='scramble' ? `  if(minf>0.003){
   else if(v>0.28) col=COL_LO;
   else col=COL_DIM;
 ${hasScorch ? `  if(hscorch>0.01){
-    vec3 hot=mix(COL_HI, vec3(1.0), clamp(hscorch*1.5-0.5,0.0,1.0));
+    vec3 hot=mix(COL_HI, vec3(${hotVec}), clamp(hscorch*1.5-0.5,0.0,1.0));
     col=mix(col, hot, clamp(hscorch*1.2,0.0,1.0));
   }` : ''}
   float glow=0.0;
@@ -181,8 +185,8 @@ ${hasScorch ? `  if(hscorch>0.01){
   }
 
   float vis=max(v,B_FLOOR);
-  float alpha=glyphAlpha*vis+glow;
-  gl_FragColor=vec4(col*alpha,alpha);
+  float alpha=clamp(glyphAlpha*vis+glow,0.0,1.0);
+  gl_FragColor=vec4(col,alpha*alpha);
 }`;
 
   const heatFragSrc = hasHeat ? `precision mediump float;

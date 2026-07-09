@@ -114,7 +114,8 @@ uniform vec3  u_ripples[6]; // ondas de clique: x, y, idade em s (idade<0 = inat
 uniform float u_rippleStr;
 uniform sampler2D u_heat;   // mapa de calor (1 texel por célula, bottom-up)
 uniform float u_heatOn;
-uniform float u_scorch;     // calor alto puxa a cor p/ "branco quente"
+uniform float u_scorch;     // calor alto puxa a cor p/ o "quente"
+uniform vec3  u_hotCol;     // cor do calor máximo: branco em bg escuro, tinta em bg claro
 
 // ── Noise ─────────────────────────────────────────────
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
@@ -410,9 +411,9 @@ void main(){
   else if(v>0.28) col=u_lo;
   else            col=u_dim;
 
-  // scorch: rampa "brasa" — calor médio → cor hi, calor alto → branco quente
+  // scorch: rampa "brasa" — calor médio → cor hi, calor alto → u_hotCol
   if(hscorch>0.01){
-    vec3 hot=mix(u_hi, vec3(1.0), clamp(hscorch*1.5-0.5, 0.0, 1.0));
+    vec3 hot=mix(u_hi, u_hotCol, clamp(hscorch*1.5-0.5, 0.0, 1.0));
     col=mix(col, hot, clamp(hscorch*1.2, 0.0, 1.0));
   }
 
@@ -425,8 +426,11 @@ void main(){
   }
 
   float vis = max(v, u_bfloor);
-  float alpha = glyphAlpha * vis + glow;
-  gl_FragColor = vec4(col * alpha, alpha);
+  // Alpha reto com curva α²: em bg escuro compõe como o look clássico
+  // (col·α²), em bg claro as bordas interpolam glifo↔fundo sem passar
+  // pelo preto (evita halos escuros em fundo branco)
+  float alpha = clamp(glyphAlpha * vis + glow, 0.0, 1.0);
+  gl_FragColor = vec4(col, alpha*alpha);
 }
 `;
 
@@ -473,7 +477,7 @@ export function initGL(canvas, wrapEl){
     'u_bcontrast','u_glr','u_glt','u_swFloor','u_swWake','u_swBeam',
     'u_cellW','u_cellH','u_nchars','u_atlas','u_hi','u_mid','u_lo','u_dim','u_bg',
     'u_mouse','u_mouseStr','u_mouseMode','u_mouseRadius','u_mouseFall',
-    'u_rippleStr','u_heat','u_heatOn','u_scorch'];
+    'u_rippleStr','u_heat','u_heatOn','u_scorch','u_hotCol'];
   uNames.forEach(n=>uniforms[n]=gl.getUniformLocation(prog,n));
   uniforms['u_ripples']=gl.getUniformLocation(prog,'u_ripples[0]');
   aPos=gl.getAttribLocation(prog,'a_pos');
@@ -707,7 +711,11 @@ export function render(t, dt){
   gl.uniform1f(uniforms['u_bceil'],C.bceil);
   gl.uniform1f(uniforms['u_bgamma'],C.bgamma);
   gl.uniform1f(uniforms['u_bcontrast'],C.bcontrast);
-  gl.uniform1f(uniforms['u_glr'],C.glr);
+  // glow escala pela luminância do fundo: bg escuro = glow pleno,
+  // bg claro = glow some (brilho aditivo não faz sentido sobre branco)
+  const lum=0.2126*bg[0]+0.7152*bg[1]+0.0722*bg[2];
+  const glowScale=lum<=0.5?1:Math.max(0,1-(lum-0.5)*2);
+  gl.uniform1f(uniforms['u_glr'],C.glr*glowScale);
   gl.uniform1f(uniforms['u_glt'],C.glt);
   gl.uniform1f(uniforms['u_swFloor'],C.swFloor);
   gl.uniform1f(uniforms['u_swWake'],C.swWake);
@@ -722,6 +730,7 @@ export function render(t, dt){
   gl.uniform1i(uniforms['u_heat'],1);
   gl.uniform1f(uniforms['u_heatOn'],heatOn?1:0);
   gl.uniform1f(uniforms['u_scorch'],C.heatScorch);
+  gl.uniform3fv(uniforms['u_hotCol'], lum>0.5?[0.05,0.05,0.08]:[1,1,1]);
 
   gl.uniform2f(uniforms['u_mouse'], showMouse?mPos.x:-10, showMouse?mPos.y:-10);
   gl.uniform1f(uniforms['u_mouseStr'],effStr);

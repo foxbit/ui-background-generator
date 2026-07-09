@@ -14,6 +14,16 @@ export const PALS = [
   {bg:'#081114',hi:'#7bdce8',mid:'#3d9aaa',lo:'#16404a',dim:'#0a1e24'}, // ciano
   {bg:'#130810',hi:'#e87bc4',mid:'#a43d84',lo:'#47163a',dim:'#22081c'}, // magenta
   {bg:'#0d0d0d',hi:'#e8e8e8',mid:'#9a9a9a',lo:'#3a3a3a',dim:'#1c1c1c'}, // mono
+  // light — modelo de tinta: bg off-white, intensidade = escuridão/saturação
+  {bg:'#f8f9fc',hi:'#2b50c4',mid:'#7b8ab0',lo:'#c3cadb',dim:'#e3e6ee'}, // ink blue
+  {bg:'#fbf8fa',hi:'#a62c7d',mid:'#c084a8',lo:'#e0c7d6',dim:'#f0e5ec'}, // ink magenta
+  {bg:'#f7f7f5',hi:'#2e2e2c',mid:'#77776f',lo:'#c2c2ba',dim:'#e6e6e1'}, // grafite
 ];
+
+// luminância relativa (0 = preto, 1 = branco) para decidir dark/light mode
+export function luminance(hex){
+  const [r,g,b]=hexToVec3(hex);
+  return 0.2126*r+0.7152*g+0.0722*b;
+}
 
 export function hexToVec3(h){const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
